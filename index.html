@@ -1152,16 +1152,9 @@
         var hasHash = isSha256Hex(appData.adminPasswordHash);
         var hasPlain = typeof appData.adminPassword === 'string' && appData.adminPassword.length > 0;
         if (!hasHash && hasPlain) {
-          var cred = setAdminPassword(appData.adminPassword);
+          setAdminPassword(appData.adminPassword);
           persistLocalData();
-          queueCloudWrite('saveAdminCredential', cred);
           if (announce) showToast('관리자 비밀번호가 안전한 해시 형식으로 자동 변환되었습니다. 기존 비밀번호를 그대로 사용하세요.');
-          return true;
-        }
-        if (!hasHash && !hasPlain) {
-          appData.adminPasswordHash = ADMIN_PASSWORD_HASH_DEFAULT;
-          appData.adminPasswordSalt = ADMIN_PASSWORD_SALT_DEFAULT;
-          persistLocalData();
           return true;
         }
         if (hasPlain) { try { delete appData.adminPassword; } catch (_) { appData.adminPassword = undefined; } }
@@ -1182,8 +1175,6 @@
       function buildDefaultData() {
         var now = Date.now();
         return {
-          adminPasswordHash: ADMIN_PASSWORD_HASH_DEFAULT,
-          adminPasswordSalt: ADMIN_PASSWORD_SALT_DEFAULT,
           weddings: [
             {
               id: '2601',
@@ -1362,10 +1353,6 @@
               if (!Array.isArray(parsed.entries)) parsed.entries = [];
               if (!Array.isArray(parsed.holds)) parsed.holds = [];
               if (!parsed.localCounters) parsed.localCounters = {};
-              if (!parsed.adminPasswordHash && !parsed.adminPassword) {
-                parsed.adminPasswordHash = ADMIN_PASSWORD_HASH_DEFAULT;
-                parsed.adminPasswordSalt = ADMIN_PASSWORD_SALT_DEFAULT;
-              }
               return parsed;
             }
           } catch (_) {}
@@ -1743,7 +1730,7 @@
               appData.adminPasswordSalt = snap.adminPasswordSalt || ADMIN_PASSWORD_SALT_DEFAULT;
               try { delete appData.adminPassword; } catch (_) { appData.adminPassword = undefined; }
             } else if (snap.adminPassword) {
-              appData.adminPassword = snap.adminPassword;
+              setAdminPassword(snap.adminPassword);
             }
             persistLocalData();
             migrateLegacyAdminPassword(false);
@@ -1802,8 +1789,8 @@
                 try { delete appData.adminPassword; } catch (_) { appData.adminPassword = undefined; }
                 persistLocalData();
               } else if (pw) {
-                appData.adminPassword = pw;
-                migrateLegacyAdminPassword(false);
+                setAdminPassword(pw);
+                persistLocalData();
               }
             },
             onError: function (err) {
